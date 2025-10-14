@@ -165,7 +165,7 @@ void leTeclado() {
 // --- Função para ler os sensores ---
 void leSensores() {
   if (mode == 1 && millis() - lastReadTime < 1000) return; // Modo contínuo: lê a cada 1s
-  if (mode == 2 && keypad.getKey() != '*') return; // Modo sob demanda: só lê com '*'
+  if (mode == 2 && keypad.getKey() != "") return; // Modo sob demanda: só lê com '*'
 
   // Sensor ultrassônico
   digitalWrite(trigPin, LOW);
@@ -209,3 +209,5 @@ void leSensores() {
 void exibeResultados() {
   // Resultados já exibidos em leSensores() para manter a lógica clara
 }
+
+//Falta corrijir a parte sobe demanda.
