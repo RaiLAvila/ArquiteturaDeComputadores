@@ -32,10 +32,10 @@ Através do **joystick**, o usuário seleciona um modo de operação. O sistema 
 ##  Código-Fonte
 
 ```cpp
-//Raí Lamper de Avila — 202402627279 — TA  
-//Guilherme Braz Martinelli Amaro — 202502580835 — TA  
-//Ricardo Magalhães de Bello Costa — 202501000053 — TA  
-//Davi C. dos Santos — 202502165676 — TA  
+//Raí Lamper de Avila — 202402627279 — TA
+//Guilherme Braz Martinelli Amaro — 202502580835 — TA
+//Ricardo Magalhães de Bello Costa — 202501000053 — TA
+//Davi C. dos Santos — 202502165676 — TA
 //Gabriel de Aguiar da Pureza — 202501270001 — TA
 
 #include <Keypad.h>
@@ -49,29 +49,29 @@ char keys[ROWS][COLS] = {
   {'7', '8', '9', 'C'},
   {'*', '0', '#', 'D'}
 };
-byte rowPins[ROWS] = {9, 8, 7, 6};
-byte colPins[COLS] = {5, 4, 3, 2};
+byte rowPins[ROWS] = {9, 8, 7, 6}; // Pinos das linhas
+byte colPins[COLS] = {5, 4, 3, 2}; // Pinos das colunas
 Keypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, ROWS, COLS);
 
-// --- Joystick ---
-const int joyXPin = A0;
-const int joyYPin = A1;
+// --- Configuração do Joystick ---
+const int joyXPin = A0; // Eixo X do joystick
+const int joyYPin = A1; // Eixo Y do joystick
 
-// --- Sensor Ultrassônico ---
+// --- Configuração do Sensor Ultrassônico ---
 const int trigPin = 11;
 const int echoPin = 12;
 
-// --- Sensor de Nível de Água ---
+// --- Configuração do Sensor de Nível de Água ---
 const int waterPin = A2;
 
 // --- Variáveis Globais ---
-int mode = 0;
-float distanceLimit = 50.0;
-int waterLevelLimit = 700;
-unsigned long lastReadTime = 0;
+int mode = 0; // 0: inicial, 1: contínuo, 2: sob demanda, 3: teste
+float distanceLimit = 50.0; // Distância crítica em cm
+int waterLevelLimit = 700; // Nível crítico de água (valor analógico)
+unsigned long lastReadTime = 0; // Controle de tempo para modo contínuo
 
 void setup() {
-  Serial.begin(9600);
+  Serial.begin(9600); // Inicia comunicação serial
   pinMode(trigPin, OUTPUT);
   pinMode(echoPin, INPUT);
   pinMode(waterPin, INPUT);
@@ -79,25 +79,33 @@ void setup() {
 }
 
 void loop() {
-  leJoystick();
+  leJoystick(); // Lê joystick e seleciona modo ou reseta modo
   if (mode != 0) {
-    leTeclado();
-    leSensores();
-    exibeResultados();
+    leTeclado(); // Lê teclado para confirmação, parâmetros e reset
+    leSensores(); // Lê sensores conforme o modo
+    exibeResultados(); // Exibe resultados no monitor serial
   }
-  delay(100);
+  delay(1500); // Pequeno delay para estabilidade
 }
 
-// --- Leitura do Joystick ---
+// --- Função para ler o joystick ---
 void leJoystick() {
-  int xValue = analogRead(joyXPin);
-  int yValue = analogRead(joyYPin);
-
+  int xValue = analogRead(joyXPin); // Lê eixo X
+  int yValue = analogRead(joyYPin); // Lê eixo Y
+  
   Serial.print("Joystick X: ");
   Serial.print(xValue);
   Serial.print(" | Y: ");
   Serial.println(yValue);
-
+  
+  // Permite resetar para modo inicial movendo joystick para baixo
+  if (yValue < 200 && mode != 0) {
+    Serial.println("Resetando modo para inicial via joystick.");
+    mode = 0;
+    return;
+  }
+  
+  // Seleciona modo apenas se estiver no modo inicial
   if (mode == 0) {
     if (xValue < 200) {
       Serial.println("Modo contínuo selecionado. Confirme com '#'.");
@@ -112,24 +120,33 @@ void leJoystick() {
   }
 }
 
-// --- Leitura do Teclado ---
+// --- Função para ler o teclado ---
 void leTeclado() {
   char key = keypad.getKey();
   if (key) {
     Serial.print("Tecla pressionada: ");
     Serial.println(key);
-
+    
+    // Reset do modo ao pressionar 'D'
+    if (key == 'D') {
+      Serial.println("Resetando modo para inicial via teclado.");
+      mode = 0;
+      return;
+    }
+    
+    // Confirmação do modo
     if (key == '#' && mode != 0) {
       Serial.print("Modo ");
       if (mode == 1) Serial.println("contínuo selecionado.");
       else if (mode == 2) Serial.println("sob demanda selecionado.");
       else if (mode == 3) Serial.println("teste selecionado.");
     }
-
-    static String input = "";
+    
+    // Configuração de parâmetros (exemplo: distância crítica)
     if (key >= '0' && key <= '9') {
+      static String input = "";
       input += key;
-      if (input.length() == 2) {
+      if (input.length() == 2) { // Assume entrada de 2 dígitos
         distanceLimit = input.toInt();
         Serial.print("Parâmetro atualizado: distância crítica = ");
         Serial.print(distanceLimit);
@@ -137,34 +154,40 @@ void leTeclado() {
         input = "";
       }
     }
-
+    
+    // Modo sob demanda: leitura ao pressionar '*'
     if (key == '*' && mode == 2) {
       leSensores();
     }
   }
 }
 
-// --- Leitura dos Sensores ---
+// --- Função para ler os sensores ---
 void leSensores() {
-  if (mode == 1 && millis() - lastReadTime < 1000) return;
+  if (mode == 1 && millis() - lastReadTime < 1000) return; // Modo contínuo: lê a cada 1s
+  if (mode == 2 && keypad.getKey() != '*') return; // Modo sob demanda: só lê com '*'
 
+  // Sensor ultrassônico
   digitalWrite(trigPin, LOW);
   delayMicroseconds(2);
   digitalWrite(trigPin, HIGH);
   delayMicroseconds(10);
   digitalWrite(trigPin, LOW);
   long duration = pulseIn(echoPin, HIGH);
-  float distance = duration * 0.034 / 2;
-
+  float distance = duration * 0.034 / 2; // Distância em cm
+  
+  // Sensor de nível de água
   int waterLevel = analogRead(waterPin);
-
+  
+  // Verifica alertas
   if (distance < distanceLimit) {
     Serial.println("ALERTA: distância inferior ao limite!");
   }
   if (waterLevel > waterLevelLimit) {
     Serial.println("ALERTA: nível de água crítico!");
   }
-
+  
+  // Exibe resultados
   if (mode == 1 || mode == 2) {
     Serial.print("Distância: ");
     Serial.print(distance);
@@ -178,11 +201,11 @@ void leSensores() {
     Serial.print("Sensor de nível de água OK – leitura atual: ");
     Serial.println(waterLevel);
   }
-
-  lastReadTime = millis();
+  
+  lastReadTime = millis(); // Atualiza tempo da última leitura
 }
 
-// --- Exibição de Resultados ---
+// --- Função para exibir resultados ---
 void exibeResultados() {
-  // Exibido durante leSensores()
+  // Resultados já exibidos em leSensores() para manter a lógica clara
 }
