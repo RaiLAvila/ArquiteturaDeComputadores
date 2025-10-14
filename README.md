@@ -29,7 +29,7 @@ Através do **joystick**, o usuário seleciona um modo de operação. O sistema 
 
 ---
 
-## 📦 Código-Fonte
+##  Código-Fonte
 
 ```cpp
 #include <Keypad.h>
