@@ -32,6 +32,12 @@ Através do **joystick**, o usuário seleciona um modo de operação. O sistema 
 ##  Código-Fonte
 
 ```cpp
+//Raí Lamper de Avila — 202402627279 — TA  
+//Guilherme Braz Martinelli Amaro — 202502580835 — TA  
+//Ricardo Magalhães de Bello Costa — 202501000053 — TA  
+//Davi C. dos Santos — 202502165676 — TA  
+//Gabriel de Aguiar da Pureza — 202501270001 — TA
+
 #include <Keypad.h>
 
 // --- Configuração do Teclado 4x4 ---
